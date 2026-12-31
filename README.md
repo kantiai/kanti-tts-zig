@@ -2,6 +2,8 @@
 
 **A small English voice that speaks offline, 254 KB.** Text to speech (TTS) for Zig programs with the engine and the voice compiled in. No server, no API key and no download while it runs.
 
+[![Type a sentence and hear it made in your browser](https://raw.githubusercontent.com/kantiai/kanti-tts/main/assets/card.png)](https://kantiai.com/?utm_source=zigistry&utm_medium=listing)
+
 [Hear it at kantiai.com](https://kantiai.com/?utm_source=zigistry&utm_medium=listing) · [All toolkits](https://github.com/kantiai/kanti-sdk) · [A voice of your own](https://kantiai.com/for-products/)
 
 ## Install
