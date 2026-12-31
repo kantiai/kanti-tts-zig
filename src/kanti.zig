@@ -48,6 +48,13 @@ fn mapError(code: c_int) Error {
     };
 }
 
+fn copyZ(allocator: std.mem.Allocator, text: []const u8) Error![:0]u8 {
+    const buf = allocator.alloc(u8, text.len + 1) catch return error.OutOfMemory;
+    @memcpy(buf[0..text.len], text);
+    buf[text.len] = 0;
+    return buf[0..text.len :0];
+}
+
 pub fn version() []const u8 {
     return std.mem.span(c.kanti_version());
 }
@@ -59,7 +66,7 @@ pub fn init() Error!void {
 
 /// Synthesize 24 kHz mono signed 16-bit PCM samples. Caller owns returned slice.
 pub fn say(allocator: std.mem.Allocator, text: []const u8, seed: ?u32) Error![]i16 {
-    const ctext = allocator.dupeZ(u8, text) catch return error.OutOfMemory;
+    const ctext = try copyZ(allocator, text);
     defer allocator.free(ctext);
 
     var raw: ?[*]i16 = null;
@@ -77,7 +84,7 @@ pub fn say(allocator: std.mem.Allocator, text: []const u8, seed: ?u32) Error![]i
 
 /// Synthesize a complete 24 kHz mono 16-bit WAV byte buffer. Caller owns returned slice.
 pub fn wav(allocator: std.mem.Allocator, text: []const u8, seed: ?u32) Error![]u8 {
-    const ctext = allocator.dupeZ(u8, text) catch return error.OutOfMemory;
+    const ctext = try copyZ(allocator, text);
     defer allocator.free(ctext);
 
     var raw: ?[*]u8 = null;
@@ -95,9 +102,9 @@ pub fn wav(allocator: std.mem.Allocator, text: []const u8, seed: ?u32) Error![]u
 
 /// Synthesize speech and write a WAV file atomically.
 pub fn wavToFile(allocator: std.mem.Allocator, text: []const u8, path: []const u8, seed: ?u32) Error!void {
-    const ctext = allocator.dupeZ(u8, text) catch return error.OutOfMemory;
+    const ctext = try copyZ(allocator, text);
     defer allocator.free(ctext);
-    const cpath = allocator.dupeZ(u8, path) catch return error.OutOfMemory;
+    const cpath = try copyZ(allocator, path);
     defer allocator.free(cpath);
 
     const err = c.kanti_wav_to_file(ctext.ptr, seed orelse 0, cpath.ptr);
@@ -124,7 +131,7 @@ pub fn stream(
         }
     }.call;
 
-    const ctext = allocator.dupeZ(u8, text) catch return error.OutOfMemory;
+    const ctext = try copyZ(allocator, text);
     defer allocator.free(ctext);
 
     var st = State{ .ctx = context };
