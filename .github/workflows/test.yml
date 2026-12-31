@@ -11,3 +11,37 @@ jobs:
         with: {version: '${{ matrix.zig }}'}
       - run: zig build test --summary all
       - run: zig build example && ls -l kanti.wav
+  installed:
+    strategy: {fail-fast: false, matrix: {zig: ['0.14.1', '0.17.1']}}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: mlugg/setup-zig@v2
+        with: {version: '${{ matrix.zig }}'}
+      - name: Install from the release into a new project and speak
+        run: |
+          mkdir app && cd app && zig init
+          rm -f src/root.zig
+          zig fetch --save https://github.com/kantiai/kanti-tts-zig/archive/refs/tags/v1.0.1.tar.gz
+          cat > build.zig <<'Z'
+          const std = @import("std");
+          pub fn build(b: *std.Build) void {
+              const target = b.standardTargetOptions(.{});
+              const optimize = b.standardOptimizeOption(.{});
+              const kanti = b.dependency("kanti_tts", .{ .target = target, .optimize = optimize });
+              const mod = b.createModule(.{ .root_source_file = b.path("src/main.zig"), .target = target, .optimize = optimize });
+              mod.addImport("kanti", kanti.module("kanti"));
+              const exe = b.addExecutable(.{ .name = "app", .root_module = mod });
+              const run = b.addRunArtifact(exe);
+              b.step("run", "run").dependOn(&run.step);
+          }
+          Z
+          cat > src/main.zig <<'Z'
+          const std = @import("std");
+          const kanti = @import("kanti");
+          pub fn main() !void {
+              const pcm = try kanti.say(std.heap.page_allocator, "Your coffee is ready.", kanti.default_seed);
+              if (pcm.len < 24000 / 2) return error.TooShort;
+              std.debug.print("spoke {d} samples\n", .{pcm.len});
+          }
+          Z
+          zig build run
