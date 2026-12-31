@@ -1,0 +1,16 @@
+.{
+    .name = .kanti_tts,
+    .version = "1.0.1",
+    .fingerprint = 0xb9af85ad8f686eac,
+    .minimum_zig_version = "0.14.0",
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "vendor",
+        "LICENSE",
+        "NOTICE",
+        "CMUDICT-LICENSE",
+        "README.md",
+    },
+}
