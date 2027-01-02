@@ -11,7 +11,8 @@ jobs:
         with: {version: '${{ matrix.zig }}'}
       - run: zig build test --summary all
       - run: zig build example && ls -l kanti.wav
-  installed:
+  installed: # needs the published release, so it runs when the tag is there
+    if: github.ref_type == 'tag'
     strategy: {fail-fast: false, matrix: {zig: ['0.14.1', '0.17.1']}}
     runs-on: ubuntu-latest
     steps:
