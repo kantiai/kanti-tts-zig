@@ -9,7 +9,7 @@
 ## Install
 
 ```sh
-zig fetch --save https://github.com/kantiai/kanti-tts-zig/archive/refs/tags/v1.0.1.tar.gz
+zig fetch --save https://github.com/kantiai/kanti-tts-zig/archive/refs/tags/v1.1.0.tar.gz
 ```
 
 Then import the module in `build.zig`:

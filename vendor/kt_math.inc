@@ -16,7 +16,7 @@ static float g_sin[1024 + 257];
 static inline float s32(uint32_t p) { const float *t = g_sin + (p >> 22); const float a = t[0]; return a + (t[1] - a) * ((float)(p & 0x3FFFFFu) * 2.38418579e-7f); }
 static void f_sincos(float x, float *s, float *c) { const int32_t p = f_round(x * 10430.3784f); *s = s32((uint32_t)p << 16); *c = s32(((uint32_t)p << 16) + 0x40000000u); }   /* angle in steps of 1/65536 cycle, |x| < 400 */
 #define GELU_N 768      /* GELU (tanh form) on [-6, 6], steps of 1/64, linear between */
-static float g_gelu[GELU_N + 1], g_win[WIN];
+static float g_gelu[GELU_N + 2], g_win[WIN];      /* one place more: for the float just below 6, u + 6 rounds to 12 and the next place is read, times 0 */
 static inline float f_gelu(float u) { if (u >= 6.0f) return u; if (u <= -6.0f) return 0.0f; const float t = (u + 6.0f) * 64.0f; const int i = (int)t; const float a = g_gelu[i]; return a + (t - (float)i) * (g_gelu[i + 1] - a); }
 static void tables(void) {
     for (int i = 0; i <= 256; i++) { const float x = (float)i * 0.00613592315f, y = x * x; const float s = x * (1.0f + y * (-0.166666672f + y * (0.00833333377f + y * (-0.000198412701f + y * 2.75573188e-6f)))); g_sin[i] = g_sin[1024 + i] = s; g_sin[512 - i] = s; g_sin[512 + i] = -s; if (i) g_sin[1024 - i] = -s; }
@@ -25,6 +25,7 @@ static void tables(void) {
     for (int i = 0; i <= GELU_N; i++) { const float u = -6.0f + (float)i * 0.015625f, z = 0.797884561f * (u + 0.044715f * u * u * u); float e = z > 9.0f ? 1.0f : 0.0f; if (z <= 9.0f && z > -30.0f) { const float q = f_exp(2.0f * z); e = q * f_recip(q + 1.0f); } g_gelu[i] = u * e; }
 }
 static float g_fr[NFFT], g_fi[NFFT];
+#ifndef KT_FAST
 /* forward transform in place, base-4 digit-reversed input; inverse = forward with real and imaginary parts swapped by the caller */
 static void fftn(float *re, float *im) {
     static uint16_t rv[NFFT]; if (!rv[1]) for (int i = 0; i < NFFT; i++) { int j = 0, v = i; for (int d = 0; d < 5; d++) { j = j << 2 | (v & 3); v >>= 2; } rv[i] = (uint16_t)j; }
@@ -55,3 +56,4 @@ static void join2(const float *Ar, const float *Ai, const float *Br, const float
     for (int k = 0; k < NFFT; k++) { const int m = k < NB ? k : NFFT - k; float ai = 0.0f, bi = 0.0f; if (Ai && m && m < NB - 1) { ai = k < NB ? Ai[m] : -Ai[m]; bi = k < NB ? Bi[m] : -Bi[m]; } g_fr[k] = Ar[m] - bi; g_fi[k] = ai + Br[m]; }
     fftn(g_fi, g_fr);
 }
+#endif

@@ -1,6 +1,7 @@
 /* Thread-safe C99 shared library wrapper around Kanti Tiny (kt.h). */
 #include "kanti.h"
 #include "kt.h"
+#include "g2p.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -102,6 +103,42 @@ static void stream_trampoline(const int16_t *pcm, int n, void *user) {
     ctx->emitted += n;
 }
 
+/* kt_say() refuses more than 1,023 phonemes. A longer text is cut after a sentence,
+   or else at a space. */
+static size_t split_boundary(const char *s, size_t end) {
+    size_t space = 0;
+    for (size_t i = end; i > end / 2; --i) {
+        if ((unsigned char)s[i] <= ' ') {
+            if (s[i - 1] == '.' || s[i - 1] == '?' || s[i - 1] == '!') return i;
+            if (!space) space = i;
+        }
+    }
+    if (space) return space;
+    while (end && ((unsigned char)s[end] & 0xC0u) == 0x80u) --end;
+    return end;
+}
+
+static int say_any_length(const char *s, uint32_t seed, stream_ctx *ctx) {
+    char piece[4096 + 16];
+    uint8_t ids[1040];
+    for (size_t left = strlen(s); left && !ctx->aborted;) {
+        size_t n = left > 4096 ? split_boundary(s, 4096) : left;
+        int count;
+        for (;;) {
+            if (!n) return -1;
+            memcpy(piece, s, n);
+            memset(piece + n, 0, 16);
+            count = esp_g2p_text_to_ids(piece, ids, (int)sizeof ids, NULL);
+            if (count < 1024) break;
+            n = split_boundary(s, n / 2);
+        }
+        if (count >= 3 && kt_say(piece, seed, stream_trampoline, ctx) <= 0) return -1;
+        s += n;
+        left -= n;
+    }
+    return ctx->emitted;
+}
+
 int kanti_stream(const char *text, uint32_t seed, kanti_stream_cb cb, void *user) {
     if (!text || !cb) return KANTI_ERR_INVALID_ARG;
     if (kanti_is_blank(text)) return KANTI_ERR_EMPTY_TEXT;
@@ -115,7 +152,7 @@ int kanti_stream(const char *text, uint32_t seed, kanti_stream_cb cb, void *user
 
     kanti_lock();
     kt_init();
-    int r = kt_say(text, eff_seed, stream_trampoline, &ctx);
+    int r = say_any_length(text, eff_seed, &ctx);
     kanti_unlock();
 
     if (ctx.aborted) return KANTI_ERR_ABORTED;

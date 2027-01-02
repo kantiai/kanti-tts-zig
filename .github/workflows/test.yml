@@ -21,7 +21,7 @@ jobs:
         run: |
           mkdir app && cd app && zig init
           rm -f src/root.zig
-          zig fetch --save https://github.com/kantiai/kanti-tts-zig/archive/refs/tags/v1.0.1.tar.gz
+          zig fetch --save https://github.com/kantiai/kanti-tts-zig/archive/refs/tags/v1.1.0.tar.gz
           cat > build.zig <<'Z'
           const std = @import("std");
           pub fn build(b: *std.Build) void {
