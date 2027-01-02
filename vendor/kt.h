@@ -5,7 +5,7 @@
  * -DKT_PIE : ESP32-S3 vector unit.  -DKT_PIE_P4 : ESP32-P4 and ESP32-S31 vector unit.  -DKT_DUAL : sound synthesis runs as jobs on a second core; the platform supplies kt_fork / kt_join.
  * On x86-64, 64-bit ARM and WebAssembly with -msimd128 the SIMD paths of kt_fast.inc are on by themselves: the same samples, several times faster, about 0.9 MB more RAM. -DKT_NO_FAST keeps the portable C.
  * Opt-in microcontroller speed flags (off by default): -DKT_CHIP_FAST (zero extra RAM), -DKT_HOT_SRAM=1 (keep hottest decoder weights in internal SRAM, +39,360 B RAM; =2 for +78,720 B), -DKT_ARM_DSP (Cortex-M7/M33 SMLAD), -DKT_RV32_FAST (32-bit RISC-V), -DKT_PSRAM_UNPACK (ESP32-P4 with >=256 KB L2; never on ESP32-S3). */
-#define KT_VERSION "1.1.1"
+#define KT_VERSION "1.1.2"
 #ifndef KT_MAX_TOK
 #define KT_MAX_TOK 256          /* phonemes per piece; longer text is split at punctuation or a space */
 #endif
